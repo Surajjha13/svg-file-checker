@@ -1,0 +1,12 @@
+{
+  "name": "svg-file-checker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Check SVG files for a missing viewBox, scripts, outside links, embedded bitmaps, live text and more. Runs in the browser or from the command line, no dependencies",
+  "main": "lib/file-checker.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

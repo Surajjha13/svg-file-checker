@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVG File Checker: Find What Breaks Before You Upload</title>
+<meta name="description" content="Choose one or more SVG files, or paste the code. You get a list of what is likely to break when you upload, resize, print or cut it. The files stay on your device.">
+<link rel="canonical" href="https://surajjha13.github.io/svg-file-checker/">
+<meta property="og:title" content="SVG file checker">
+<meta property="og:description" content="Choose one or more SVG files, or paste the code. You get a list of what is likely to break when you upload, resize, print or cut it. The files stay on your device.">
+<meta property="og:url" content="https://surajjha13.github.io/svg-file-checker/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%235b3fc4%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2222%22%20font-family%3D%22sans-serif%22%20font-weight%3D%22700%22%20font-size%3D%2219%22%20text-anchor%3D%22middle%22%20fill%3D%22%23fff%22%3E%26lt%3B%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>
+:root{--brand:#5b3fc4;--accent:#5b3fc4;--ink:#1b1f24;--muted:#58606a;--line:#d8dce1;--bg:#f7f7f5;--card:#fff;--bad:#a02a1c;--r:4px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--accent:color-mix(in srgb,#5b3fc4 45%,#fff);--ink:#e8eaed;--muted:#a4abb4;--line:#3a4048;--bg:#15181c;--card:#1e2227;--bad:#ff9d8f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,footer{max-width:980px;margin:0 auto;padding:0 16px}
+main{padding-top:36px}
+h1,h2{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;line-height:1.2;text-wrap:balance}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);margin:0 0 10px}
+h2{font-size:1.4rem;margin:42px 0 8px}
+p,ul{max-width:68ch}
+.lead{color:var(--muted);font-size:1.08rem;margin:0 0 26px}
+a{color:var(--accent)}
+label{font-weight:600;display:block;margin-bottom:6px}
+textarea,input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:var(--r);max-width:100%}
+textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Consolas,monospace;font-size:.95rem;resize:vertical}
+input,select{padding:9px 10px}
+#input[type=search]{width:min(460px,100%)}
+input[type=number]{width:120px}
+button{padding:9px 16px;cursor:pointer;font-weight:600}
+button.main{background:var(--brand);border-color:var(--brand);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#help{color:var(--muted);margin:8px 0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:14px 0}
+#status{font-weight:600;margin:18px 0 8px}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+#result{max-height:75vh}
+.fit{width:fit-content;max-width:100%}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:.85rem;color:var(--muted);white-space:nowrap}
+#result th{position:sticky;top:0;background:var(--card)}
+.bad{color:var(--bad)}
+footer{color:var(--muted);padding-block:32px 48px;margin-top:44px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<h1>SVG file checker</h1>
+<p class="lead">Choose one or more SVG files, or paste the code. You get a list of what is likely to break when you upload, resize, print or cut it. The files stay on your device.</p>
+
+<label for="input">Paste SVG code, or choose files below</label>
+<textarea id="input" spellcheck="false" aria-describedby="help">&lt;svg width=&quot;120&quot; height=&quot;60&quot;&gt;
+  &lt;image href=&quot;https://example.com/logo.png&quot; width=&quot;60&quot; height=&quot;60&quot;/&gt;
+  &lt;text x=&quot;64&quot; y=&quot;36&quot;&gt;Hello&lt;/text&gt;
+&lt;/svg&gt;</textarea>
+<p id="help">The sample has four things worth fixing or looking at.</p>
+<div class="row">
+<div><label for="files">SVG files</label><input id="files" type="file" accept=".svg,image/svg+xml" multiple></div>
+<button class="main" id="csv">Download CSV</button>
+<button id="clear">Clear</button>
+</div>
+
+<p id="status" role="status"></p>
+<div class="scroll" id="result" tabindex="0" role="region" aria-label="Results"><table><thead><tr id="head"></tr></thead><tbody id="out"></tbody></table></div>
+
+<h2>What it looks for</h2>
+<ul>
+<li>A missing or broken viewBox, the usual reason an icon will not scale</li>
+<li>A missing xmlns, which works inside HTML and fails as an image file</li>
+<li>Scripts, event handlers and javascript: links</li>
+<li>Pictures, fonts or styles loaded from another address</li>
+<li>Bitmaps hidden inside the vector, live text, foreignObject</li>
+<li>Editor leftovers and very long decimals that only add weight</li>
+</ul>
+<h2>Fix or look at?</h2>
+<p>Fix means the file fails or gets rejected in common situations. Look at means it depends on what you need. Live text is fine on a web page and a problem on a cutting machine.</p>
+<p>This reads the file as text. It does not render the drawing, and it is not a security scanner: clean untrusted files with a real sanitizer.</p>
+<p>To strip the leftovers, run the file through the <a href="https://svgbolt.com/svg-optimizer/">SVG optimizer</a>. If a PNG would do, there is an <a href="https://svgbolt.com/svg-to-png/">SVG to PNG converter</a> as well.</p>
+
+</main>
+<footer>Made by the author of <a href="https://svgbolt.com/">SVGBolt</a>. The code is free to reuse: <a href="https://github.com/Surajjha13/svg-file-checker">source on GitHub</a>.</footer>
+<script type="module">
+import * as tool from './lib/file-checker.js';
+import { toCsv } from './lib/lines.js';
+const $ = (id) => document.getElementById(id);
+let data, last = { rows: [] }, files = [];
+const options = () => Object.fromEntries([...document.querySelectorAll('[data-opt]')].map((e) => [e.id, e.value]));
+function render() {
+  const pasted = $('input').value.trim();
+  last = tool.run([...files, ...(pasted ? [{ name: 'Pasted code', text: pasted }] : [])]);
+  const columns = last.columns ?? tool.columns;
+  $('head').replaceChildren(...columns.map((c) => Object.assign(document.createElement('th'), { textContent: c, scope: 'col' })));
+  $('out').replaceChildren(...last.rows.map((r) => {
+    const tr = document.createElement('tr');
+    if (r.bad || r.error) tr.className = 'bad';
+    if (r.error) { tr.insertCell().textContent = r.input; const td = tr.insertCell(); td.colSpan = columns.length - 1; td.textContent = r.error; }
+    else r.cells.forEach((v) => { tr.insertCell().textContent = v; });
+    return tr;
+  }));
+  const failed = last.rows.filter((r) => r.error).length;
+  $('status').textContent = [last.note, failed ? `${failed} ${failed === 1 ? 'line' : 'lines'} could not be used` : ''].filter(Boolean).join('. ') || 'Choose a file or paste some code to start.';
+  $('csv').disabled = !last.rows.length;
+}
+$('input').addEventListener('input', render);
+document.querySelectorAll('[data-opt]').forEach((e) => e.addEventListener('input', render));
+$('files').addEventListener('change', async () => { files = await Promise.all([...$('files').files].map(async (f) => ({ name: f.name, text: await f.text() }))); $('input').value = ''; render(); });
+$('clear').addEventListener('click', () => { $('input').value = ''; files = []; $('files').value = ''; render(); $('input').focus(); });
+$('csv').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff', toCsv(last.columns ?? tool.columns, last.rows)], { type: 'text/csv' }));
+  a.download = 'svg-check.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+render();
+</script>
+</body>
+</html>
